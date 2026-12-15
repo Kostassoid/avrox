@@ -9,103 +9,6 @@
 //! - rust time: chrono
 //! - rust derives: none
 use serde::{Deserialize, Serialize};
-#[allow(dead_code)]
-mod __avrox_time {
-    pub(crate) mod date {
-        pub(crate) fn serialize<S: serde::Serializer>(
-            value: &chrono::NaiveDate,
-            serializer: S,
-        ) -> Result<S::Ok, S::Error> {
-            serializer.serialize_i32(value.to_epoch_days())
-        }
-        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
-            deserializer: D,
-        ) -> Result<chrono::NaiveDate, D::Error> {
-            struct Visitor;
-            impl<'de> serde::de::Visitor<'de> for Visitor {
-                type Value = chrono::NaiveDate;
-                fn expecting(
-                    &self,
-                    formatter: &mut std::fmt::Formatter,
-                ) -> std::fmt::Result {
-                    formatter.write_str("an Avro `date` value")
-                }
-                fn visit_i32<E: serde::de::Error>(
-                    self,
-                    value: i32,
-                ) -> Result<Self::Value, E> {
-                    chrono::NaiveDate::from_epoch_days(value)
-                        .ok_or_else(|| E::custom("value out of range"))
-                }
-            }
-            deserializer.deserialize_i32(Visitor)
-        }
-    }
-}
-/// A byte sequence that serializes as Avro `bytes`.
-#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
-pub struct Bytes(pub Vec<u8>);
-impl serde::Serialize for Bytes {
-    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
-        serializer.serialize_bytes(&self.0)
-    }
-}
-impl<'de> serde::Deserialize<'de> for Bytes {
-    fn deserialize<D: serde::Deserializer<'de>>(
-        deserializer: D,
-    ) -> Result<Self, D::Error> {
-        struct BytesVisitor;
-        impl<'de> serde::de::Visitor<'de> for BytesVisitor {
-            type Value = Bytes;
-            fn expecting(
-                &self,
-                formatter: &mut std::fmt::Formatter,
-            ) -> std::fmt::Result {
-                formatter.write_str("a byte array")
-            }
-            fn visit_bytes<E: serde::de::Error>(
-                self,
-                value: &[u8],
-            ) -> Result<Self::Value, E> {
-                Ok(Bytes(value.to_vec()))
-            }
-            fn visit_byte_buf<E: serde::de::Error>(
-                self,
-                value: Vec<u8>,
-            ) -> Result<Self::Value, E> {
-                Ok(Bytes(value))
-            }
-            fn visit_seq<A: serde::de::SeqAccess<'de>>(
-                self,
-                mut seq: A,
-            ) -> Result<Self::Value, A::Error> {
-                let mut bytes = Vec::new();
-                while let Some(byte) = seq.next_element::<u8>()? {
-                    bytes.push(byte);
-                }
-                Ok(Bytes(bytes))
-            }
-            fn visit_str<E: serde::de::Error>(
-                self,
-                value: &str,
-            ) -> Result<Self::Value, E> {
-                Ok(Bytes(value.as_bytes().to_vec()))
-            }
-        }
-        deserializer.deserialize_byte_buf(BytesVisitor)
-    }
-}
-impl From<Vec<u8>> for Bytes {
-    fn from(bytes: Vec<u8>) -> Self {
-        Self(bytes)
-    }
-}
-impl std::ops::Deref for Bytes {
-    type Target = [u8];
-    fn deref(&self) -> &[u8] {
-        &self.0
-    }
-}
 /// All the representations of `RustTypes::Std`.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct StdTypes {
@@ -374,5 +277,102 @@ impl From<Bytes> for BytesOrLong {
 impl From<i64> for BytesOrLong {
     fn from(value: i64) -> Self {
         Self::Long(value)
+    }
+}
+/// A byte sequence that serializes as Avro `bytes`.
+#[derive(Debug, Clone, PartialEq, Eq, Hash, Default)]
+pub struct Bytes(pub Vec<u8>);
+impl serde::Serialize for Bytes {
+    fn serialize<S: serde::Serializer>(&self, serializer: S) -> Result<S::Ok, S::Error> {
+        serializer.serialize_bytes(&self.0)
+    }
+}
+impl<'de> serde::Deserialize<'de> for Bytes {
+    fn deserialize<D: serde::Deserializer<'de>>(
+        deserializer: D,
+    ) -> Result<Self, D::Error> {
+        struct BytesVisitor;
+        impl<'de> serde::de::Visitor<'de> for BytesVisitor {
+            type Value = Bytes;
+            fn expecting(
+                &self,
+                formatter: &mut std::fmt::Formatter,
+            ) -> std::fmt::Result {
+                formatter.write_str("a byte array")
+            }
+            fn visit_bytes<E: serde::de::Error>(
+                self,
+                value: &[u8],
+            ) -> Result<Self::Value, E> {
+                Ok(Bytes(value.to_vec()))
+            }
+            fn visit_byte_buf<E: serde::de::Error>(
+                self,
+                value: Vec<u8>,
+            ) -> Result<Self::Value, E> {
+                Ok(Bytes(value))
+            }
+            fn visit_seq<A: serde::de::SeqAccess<'de>>(
+                self,
+                mut seq: A,
+            ) -> Result<Self::Value, A::Error> {
+                let mut bytes = Vec::new();
+                while let Some(byte) = seq.next_element::<u8>()? {
+                    bytes.push(byte);
+                }
+                Ok(Bytes(bytes))
+            }
+            fn visit_str<E: serde::de::Error>(
+                self,
+                value: &str,
+            ) -> Result<Self::Value, E> {
+                Ok(Bytes(value.as_bytes().to_vec()))
+            }
+        }
+        deserializer.deserialize_byte_buf(BytesVisitor)
+    }
+}
+impl From<Vec<u8>> for Bytes {
+    fn from(bytes: Vec<u8>) -> Self {
+        Self(bytes)
+    }
+}
+impl std::ops::Deref for Bytes {
+    type Target = [u8];
+    fn deref(&self) -> &[u8] {
+        &self.0
+    }
+}
+#[allow(dead_code)]
+mod __avrox_time {
+    pub(crate) mod date {
+        pub(crate) fn serialize<S: serde::Serializer>(
+            value: &chrono::NaiveDate,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            serializer.serialize_i32(value.to_epoch_days())
+        }
+        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<chrono::NaiveDate, D::Error> {
+            struct Visitor;
+            impl<'de> serde::de::Visitor<'de> for Visitor {
+                type Value = chrono::NaiveDate;
+                fn expecting(
+                    &self,
+                    formatter: &mut std::fmt::Formatter,
+                ) -> std::fmt::Result {
+                    formatter.write_str("an Avro `date` value")
+                }
+                fn visit_i32<E: serde::de::Error>(
+                    self,
+                    value: i32,
+                ) -> Result<Self::Value, E> {
+                    chrono::NaiveDate::from_epoch_days(value)
+                        .ok_or_else(|| E::custom("value out of range"))
+                }
+            }
+            deserializer.deserialize_i32(Visitor)
+        }
     }
 }

@@ -10,6 +10,61 @@
 //! - rust derives: none
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf};
+/// Every logical type of Avro 1.12.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Logical {
+    /// Logical type `date`: days from the unix epoch.
+    #[serde(with = "__avrox_time::date")]
+    pub date: chrono::NaiveDate,
+    /// Logical type `time-millis`: milliseconds after midnight.
+    #[serde(rename = "timeMillis")]
+    #[serde(with = "__avrox_time::time_millis")]
+    pub time_millis: chrono::NaiveTime,
+    /// Logical type `time-micros`: microseconds after midnight.
+    #[serde(rename = "timeMicros")]
+    #[serde(with = "__avrox_time::time_micros")]
+    pub time_micros: chrono::NaiveTime,
+    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
+    #[serde(rename = "timestampMillis")]
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub timestamp_millis: chrono::DateTime<chrono::Utc>,
+    /// Logical type `timestamp-micros`: microseconds from the unix epoch.
+    #[serde(rename = "timestampMicros")]
+    #[serde(with = "chrono::serde::ts_microseconds")]
+    pub timestamp_micros: chrono::DateTime<chrono::Utc>,
+    #[serde(rename = "timestampNanos")]
+    pub timestamp_nanos: i64,
+    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
+    #[serde(rename = "localTimestampMillis")]
+    #[serde(with = "chrono::naive::serde::ts_milliseconds")]
+    pub local_timestamp_millis: chrono::NaiveDateTime,
+    /// Logical type `local-timestamp-micros`: microseconds from the unix epoch, local time.
+    #[serde(rename = "localTimestampMicros")]
+    #[serde(with = "chrono::naive::serde::ts_microseconds")]
+    pub local_timestamp_micros: chrono::NaiveDateTime,
+    #[serde(rename = "localTimestampNanos")]
+    pub local_timestamp_nanos: i64,
+    /// Logical type `uuid`: universally unique identifier.
+    #[serde(with = "__avrox_uuid::uuid")]
+    pub uuid: apache_avro::Uuid,
+    #[serde(rename = "uuidBytes")]
+    pub uuid_bytes: UuidBytes,
+    /// Logical type `decimal`: arbitrary-precision signed decimal (precision 4, scale 2).
+    #[serde(rename = "decimalBytes")]
+    pub decimal_bytes: apache_avro::Decimal,
+    #[serde(rename = "decimalFixed")]
+    pub decimal_fixed: apache_avro::Decimal,
+    #[serde(rename = "bigDecimal")]
+    pub big_decimal: ByteBuf,
+    pub duration: apache_avro::Duration,
+    #[serde(rename = "unknownLogical")]
+    pub unknown_logical: i32,
+}
+pub type UuidBytes = ByteArray<16>;
+/// Logical type `decimal` (precision 18, scale 6).
+pub type DecimalFixed = ByteArray<8>;
+/// Logical type `duration` (months, days and milliseconds).
+pub type Duration = ByteArray<12>;
 #[allow(dead_code)]
 mod __avrox_uuid {
     pub(crate) mod uuid {
@@ -171,58 +226,3 @@ mod __avrox_time {
         }
     }
 }
-/// Every logical type of Avro 1.12.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Logical {
-    /// Logical type `date`: days from the unix epoch.
-    #[serde(with = "__avrox_time::date")]
-    pub date: chrono::NaiveDate,
-    /// Logical type `time-millis`: milliseconds after midnight.
-    #[serde(rename = "timeMillis")]
-    #[serde(with = "__avrox_time::time_millis")]
-    pub time_millis: chrono::NaiveTime,
-    /// Logical type `time-micros`: microseconds after midnight.
-    #[serde(rename = "timeMicros")]
-    #[serde(with = "__avrox_time::time_micros")]
-    pub time_micros: chrono::NaiveTime,
-    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
-    #[serde(rename = "timestampMillis")]
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub timestamp_millis: chrono::DateTime<chrono::Utc>,
-    /// Logical type `timestamp-micros`: microseconds from the unix epoch.
-    #[serde(rename = "timestampMicros")]
-    #[serde(with = "chrono::serde::ts_microseconds")]
-    pub timestamp_micros: chrono::DateTime<chrono::Utc>,
-    #[serde(rename = "timestampNanos")]
-    pub timestamp_nanos: i64,
-    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
-    #[serde(rename = "localTimestampMillis")]
-    #[serde(with = "chrono::naive::serde::ts_milliseconds")]
-    pub local_timestamp_millis: chrono::NaiveDateTime,
-    /// Logical type `local-timestamp-micros`: microseconds from the unix epoch, local time.
-    #[serde(rename = "localTimestampMicros")]
-    #[serde(with = "chrono::naive::serde::ts_microseconds")]
-    pub local_timestamp_micros: chrono::NaiveDateTime,
-    #[serde(rename = "localTimestampNanos")]
-    pub local_timestamp_nanos: i64,
-    /// Logical type `uuid`: universally unique identifier.
-    #[serde(with = "__avrox_uuid::uuid")]
-    pub uuid: apache_avro::Uuid,
-    #[serde(rename = "uuidBytes")]
-    pub uuid_bytes: UuidBytes,
-    /// Logical type `decimal`: arbitrary-precision signed decimal (precision 4, scale 2).
-    #[serde(rename = "decimalBytes")]
-    pub decimal_bytes: apache_avro::Decimal,
-    #[serde(rename = "decimalFixed")]
-    pub decimal_fixed: apache_avro::Decimal,
-    #[serde(rename = "bigDecimal")]
-    pub big_decimal: ByteBuf,
-    pub duration: apache_avro::Duration,
-    #[serde(rename = "unknownLogical")]
-    pub unknown_logical: i32,
-}
-pub type UuidBytes = ByteArray<16>;
-/// Logical type `decimal` (precision 18, scale 6).
-pub type DecimalFixed = ByteArray<8>;
-/// Logical type `duration` (months, days and milliseconds).
-pub type Duration = ByteArray<12>;

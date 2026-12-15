@@ -9,6 +9,58 @@
 //! - rust time: jiff
 //! - rust derives: none
 use serde::{Deserialize, Serialize};
+/// Time-related logical types.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Times {
+    /// Logical type `date`: days from the unix epoch.
+    #[serde(with = "__avrox_time::date")]
+    pub date: jiff::civil::Date,
+    /// Logical type `time-millis`: milliseconds after midnight.
+    #[serde(rename = "timeMillis")]
+    #[serde(with = "__avrox_time::time_millis")]
+    pub time_millis: jiff::civil::Time,
+    /// Logical type `time-micros`: microseconds after midnight.
+    #[serde(rename = "timeMicros")]
+    #[serde(with = "__avrox_time::time_micros")]
+    pub time_micros: jiff::civil::Time,
+    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
+    #[serde(rename = "timestampMillis")]
+    #[serde(with = "__avrox_time::timestamp_millis")]
+    pub timestamp_millis: jiff::Timestamp,
+    /// Logical type `timestamp-nanos`: nanoseconds from the unix epoch.
+    #[serde(rename = "timestampNanos")]
+    #[serde(with = "__avrox_time::timestamp_nanos")]
+    pub timestamp_nanos: jiff::Timestamp,
+    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
+    #[serde(rename = "localMillis")]
+    #[serde(with = "__avrox_time::local_timestamp_millis")]
+    pub local_millis: jiff::civil::DateTime,
+    /// Logical type `local-timestamp-nanos`: nanoseconds from the unix epoch, local time.
+    #[serde(rename = "localNanos")]
+    #[serde(with = "__avrox_time::local_timestamp_nanos")]
+    pub local_nanos: jiff::civil::DateTime,
+    #[serde(with = "__avrox_time::timestamp_micros_option")]
+    pub optional: Option<jiff::Timestamp>,
+    pub either: TimestampOrString,
+    pub plain: i64,
+}
+/// Avro union of `Timestamp`, `String`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum TimestampOrString {
+    #[serde(with = "__avrox_time::timestamp_nanos")]
+    Timestamp(jiff::Timestamp),
+    String(String),
+}
+impl From<jiff::Timestamp> for TimestampOrString {
+    fn from(value: jiff::Timestamp) -> Self {
+        Self::Timestamp(value)
+    }
+}
+impl From<String> for TimestampOrString {
+    fn from(value: String) -> Self {
+        Self::String(value)
+    }
+}
 #[allow(dead_code)]
 mod __avrox_time {
     pub(crate) mod date {
@@ -402,57 +454,5 @@ mod __avrox_time {
             }
             deserializer.deserialize_i64(Visitor)
         }
-    }
-}
-/// Time-related logical types.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Times {
-    /// Logical type `date`: days from the unix epoch.
-    #[serde(with = "__avrox_time::date")]
-    pub date: jiff::civil::Date,
-    /// Logical type `time-millis`: milliseconds after midnight.
-    #[serde(rename = "timeMillis")]
-    #[serde(with = "__avrox_time::time_millis")]
-    pub time_millis: jiff::civil::Time,
-    /// Logical type `time-micros`: microseconds after midnight.
-    #[serde(rename = "timeMicros")]
-    #[serde(with = "__avrox_time::time_micros")]
-    pub time_micros: jiff::civil::Time,
-    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
-    #[serde(rename = "timestampMillis")]
-    #[serde(with = "__avrox_time::timestamp_millis")]
-    pub timestamp_millis: jiff::Timestamp,
-    /// Logical type `timestamp-nanos`: nanoseconds from the unix epoch.
-    #[serde(rename = "timestampNanos")]
-    #[serde(with = "__avrox_time::timestamp_nanos")]
-    pub timestamp_nanos: jiff::Timestamp,
-    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
-    #[serde(rename = "localMillis")]
-    #[serde(with = "__avrox_time::local_timestamp_millis")]
-    pub local_millis: jiff::civil::DateTime,
-    /// Logical type `local-timestamp-nanos`: nanoseconds from the unix epoch, local time.
-    #[serde(rename = "localNanos")]
-    #[serde(with = "__avrox_time::local_timestamp_nanos")]
-    pub local_nanos: jiff::civil::DateTime,
-    #[serde(with = "__avrox_time::timestamp_micros_option")]
-    pub optional: Option<jiff::Timestamp>,
-    pub either: TimestampOrString,
-    pub plain: i64,
-}
-/// Avro union of `Timestamp`, `String`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum TimestampOrString {
-    #[serde(with = "__avrox_time::timestamp_nanos")]
-    Timestamp(jiff::Timestamp),
-    String(String),
-}
-impl From<jiff::Timestamp> for TimestampOrString {
-    fn from(value: jiff::Timestamp) -> Self {
-        Self::Timestamp(value)
-    }
-}
-impl From<String> for TimestampOrString {
-    fn from(value: String) -> Self {
-        Self::String(value)
     }
 }

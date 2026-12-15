@@ -9,6 +9,57 @@
 //! - rust time: std-time
 //! - rust derives: none
 use serde::{Deserialize, Serialize};
+/// Time-related logical types.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Times {
+    /// Logical type `date`: days from the unix epoch.
+    pub date: i32,
+    /// Logical type `time-millis`: milliseconds after midnight.
+    #[serde(rename = "timeMillis")]
+    #[serde(with = "__avrox_time::time_millis")]
+    pub time_millis: std::time::Duration,
+    /// Logical type `time-micros`: microseconds after midnight.
+    #[serde(rename = "timeMicros")]
+    #[serde(with = "__avrox_time::time_micros")]
+    pub time_micros: std::time::Duration,
+    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
+    #[serde(rename = "timestampMillis")]
+    #[serde(with = "__avrox_time::timestamp_millis")]
+    pub timestamp_millis: std::time::SystemTime,
+    /// Logical type `timestamp-nanos`: nanoseconds from the unix epoch.
+    #[serde(rename = "timestampNanos")]
+    #[serde(with = "__avrox_time::timestamp_nanos")]
+    pub timestamp_nanos: std::time::SystemTime,
+    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
+    #[serde(rename = "localMillis")]
+    #[serde(with = "__avrox_time::timestamp_millis")]
+    pub local_millis: std::time::SystemTime,
+    /// Logical type `local-timestamp-nanos`: nanoseconds from the unix epoch, local time.
+    #[serde(rename = "localNanos")]
+    #[serde(with = "__avrox_time::timestamp_nanos")]
+    pub local_nanos: std::time::SystemTime,
+    #[serde(with = "__avrox_time::timestamp_micros_option")]
+    pub optional: Option<std::time::SystemTime>,
+    pub either: SystemTimeOrString,
+    pub plain: i64,
+}
+/// Avro union of `SystemTime`, `String`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum SystemTimeOrString {
+    #[serde(with = "__avrox_time::timestamp_nanos")]
+    SystemTime(std::time::SystemTime),
+    String(String),
+}
+impl From<std::time::SystemTime> for SystemTimeOrString {
+    fn from(value: std::time::SystemTime) -> Self {
+        Self::SystemTime(value)
+    }
+}
+impl From<String> for SystemTimeOrString {
+    fn from(value: String) -> Self {
+        Self::String(value)
+    }
+}
 #[allow(dead_code)]
 mod __avrox_time {
     pub(crate) mod timestamp_millis {
@@ -252,56 +303,5 @@ mod __avrox_time {
             }
             deserializer.deserialize_i64(Visitor)
         }
-    }
-}
-/// Time-related logical types.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Times {
-    /// Logical type `date`: days from the unix epoch.
-    pub date: i32,
-    /// Logical type `time-millis`: milliseconds after midnight.
-    #[serde(rename = "timeMillis")]
-    #[serde(with = "__avrox_time::time_millis")]
-    pub time_millis: std::time::Duration,
-    /// Logical type `time-micros`: microseconds after midnight.
-    #[serde(rename = "timeMicros")]
-    #[serde(with = "__avrox_time::time_micros")]
-    pub time_micros: std::time::Duration,
-    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
-    #[serde(rename = "timestampMillis")]
-    #[serde(with = "__avrox_time::timestamp_millis")]
-    pub timestamp_millis: std::time::SystemTime,
-    /// Logical type `timestamp-nanos`: nanoseconds from the unix epoch.
-    #[serde(rename = "timestampNanos")]
-    #[serde(with = "__avrox_time::timestamp_nanos")]
-    pub timestamp_nanos: std::time::SystemTime,
-    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
-    #[serde(rename = "localMillis")]
-    #[serde(with = "__avrox_time::timestamp_millis")]
-    pub local_millis: std::time::SystemTime,
-    /// Logical type `local-timestamp-nanos`: nanoseconds from the unix epoch, local time.
-    #[serde(rename = "localNanos")]
-    #[serde(with = "__avrox_time::timestamp_nanos")]
-    pub local_nanos: std::time::SystemTime,
-    #[serde(with = "__avrox_time::timestamp_micros_option")]
-    pub optional: Option<std::time::SystemTime>,
-    pub either: SystemTimeOrString,
-    pub plain: i64,
-}
-/// Avro union of `SystemTime`, `String`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum SystemTimeOrString {
-    #[serde(with = "__avrox_time::timestamp_nanos")]
-    SystemTime(std::time::SystemTime),
-    String(String),
-}
-impl From<std::time::SystemTime> for SystemTimeOrString {
-    fn from(value: std::time::SystemTime) -> Self {
-        Self::SystemTime(value)
-    }
-}
-impl From<String> for SystemTimeOrString {
-    fn from(value: String) -> Self {
-        Self::String(value)
     }
 }

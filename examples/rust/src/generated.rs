@@ -11,167 +11,6 @@
 use serde::{Deserialize, Serialize};
 use serde_bytes::{ByteArray, ByteBuf};
 use std::collections::HashMap;
-#[allow(dead_code)]
-mod __avrox_uuid {
-    pub(crate) mod uuid {
-        pub(crate) fn serialize<S: serde::Serializer>(
-            value: &apache_avro::Uuid,
-            serializer: S,
-        ) -> Result<S::Ok, S::Error> {
-            serializer.serialize_str(&value.to_string())
-        }
-        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
-            deserializer: D,
-        ) -> Result<apache_avro::Uuid, D::Error> {
-            let value = <String as serde::Deserialize>::deserialize(deserializer)?;
-            apache_avro::Uuid::parse_str(&value)
-                .map_err(|error| serde::de::Error::custom(error))
-        }
-    }
-}
-#[allow(dead_code)]
-mod __avrox_time {
-    pub(crate) mod date {
-        pub(crate) fn serialize<S: serde::Serializer>(
-            value: &chrono::NaiveDate,
-            serializer: S,
-        ) -> Result<S::Ok, S::Error> {
-            serializer.serialize_i32(value.to_epoch_days())
-        }
-        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
-            deserializer: D,
-        ) -> Result<chrono::NaiveDate, D::Error> {
-            struct Visitor;
-            impl<'de> serde::de::Visitor<'de> for Visitor {
-                type Value = chrono::NaiveDate;
-                fn expecting(
-                    &self,
-                    formatter: &mut std::fmt::Formatter,
-                ) -> std::fmt::Result {
-                    formatter.write_str("an Avro `date` value")
-                }
-                fn visit_i32<E: serde::de::Error>(
-                    self,
-                    value: i32,
-                ) -> Result<Self::Value, E> {
-                    chrono::NaiveDate::from_epoch_days(value)
-                        .ok_or_else(|| E::custom("value out of range"))
-                }
-            }
-            deserializer.deserialize_i32(Visitor)
-        }
-    }
-    pub(crate) mod time_millis {
-        pub(super) fn millis(value: &chrono::NaiveTime) -> Option<i32> {
-            i32::try_from(
-                    u64::from(chrono::Timelike::hour(value)) * 3_600_000
-                        + u64::from(chrono::Timelike::minute(value)) * 60_000
-                        + u64::from(chrono::Timelike::second(value)) * 1_000
-                        + u64::from(chrono::Timelike::nanosecond(value)) / 1_000_000,
-                )
-                .ok()
-        }
-        fn from_millis(value: i32) -> Option<chrono::NaiveTime> {
-            if value < 0 {
-                return None;
-            }
-            u32::try_from(value / 1_000)
-                .ok()
-                .and_then(|seconds| {
-                    chrono::NaiveTime::from_num_seconds_from_midnight_opt(
-                        seconds,
-                        (value % 1_000) as u32 * 1_000_000,
-                    )
-                })
-        }
-        pub(crate) fn serialize<S: serde::Serializer>(
-            value: &chrono::NaiveTime,
-            serializer: S,
-        ) -> Result<S::Ok, S::Error> {
-            serializer
-                .serialize_i32(
-                    millis(value)
-                        .ok_or_else(|| serde::ser::Error::custom("value out of range"))?,
-                )
-        }
-        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
-            deserializer: D,
-        ) -> Result<chrono::NaiveTime, D::Error> {
-            struct Visitor;
-            impl<'de> serde::de::Visitor<'de> for Visitor {
-                type Value = chrono::NaiveTime;
-                fn expecting(
-                    &self,
-                    formatter: &mut std::fmt::Formatter,
-                ) -> std::fmt::Result {
-                    formatter.write_str("an Avro `time-millis` value")
-                }
-                fn visit_i32<E: serde::de::Error>(
-                    self,
-                    value: i32,
-                ) -> Result<Self::Value, E> {
-                    from_millis(value).ok_or_else(|| E::custom("value out of range"))
-                }
-            }
-            deserializer.deserialize_i32(Visitor)
-        }
-    }
-    pub(crate) mod time_micros {
-        pub(super) fn micros(value: &chrono::NaiveTime) -> Option<i64> {
-            i64::try_from(
-                    u64::from(chrono::Timelike::hour(value)) * 3_600_000_000
-                        + u64::from(chrono::Timelike::minute(value)) * 60_000_000
-                        + u64::from(chrono::Timelike::second(value)) * 1_000_000
-                        + u64::from(chrono::Timelike::nanosecond(value)) / 1_000,
-                )
-                .ok()
-        }
-        fn from_micros(value: i64) -> Option<chrono::NaiveTime> {
-            if value < 0 {
-                return None;
-            }
-            u32::try_from(value / 1_000_000)
-                .ok()
-                .and_then(|seconds| {
-                    chrono::NaiveTime::from_num_seconds_from_midnight_opt(
-                        seconds,
-                        (value % 1_000_000) as u32 * 1_000,
-                    )
-                })
-        }
-        pub(crate) fn serialize<S: serde::Serializer>(
-            value: &chrono::NaiveTime,
-            serializer: S,
-        ) -> Result<S::Ok, S::Error> {
-            serializer
-                .serialize_i64(
-                    micros(value)
-                        .ok_or_else(|| serde::ser::Error::custom("value out of range"))?,
-                )
-        }
-        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
-            deserializer: D,
-        ) -> Result<chrono::NaiveTime, D::Error> {
-            struct Visitor;
-            impl<'de> serde::de::Visitor<'de> for Visitor {
-                type Value = chrono::NaiveTime;
-                fn expecting(
-                    &self,
-                    formatter: &mut std::fmt::Formatter,
-                ) -> std::fmt::Result {
-                    formatter.write_str("an Avro `time-micros` value")
-                }
-                fn visit_i64<E: serde::de::Error>(
-                    self,
-                    value: i64,
-                ) -> Result<Self::Value, E> {
-                    from_micros(value).ok_or_else(|| E::custom("value out of range"))
-                }
-            }
-            deserializer.deserialize_i64(Visitor)
-        }
-    }
-}
 /// A user profile exercising every Avro feature supported by avrox.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct UserProfile {
@@ -460,5 +299,166 @@ impl From<PhoneVerification> for NullOrEmailVerificationOrPhoneVerificationOrStr
 impl From<String> for NullOrEmailVerificationOrPhoneVerificationOrString {
     fn from(value: String) -> Self {
         Self::String(value)
+    }
+}
+#[allow(dead_code)]
+mod __avrox_uuid {
+    pub(crate) mod uuid {
+        pub(crate) fn serialize<S: serde::Serializer>(
+            value: &apache_avro::Uuid,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            serializer.serialize_str(&value.to_string())
+        }
+        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<apache_avro::Uuid, D::Error> {
+            let value = <String as serde::Deserialize>::deserialize(deserializer)?;
+            apache_avro::Uuid::parse_str(&value)
+                .map_err(|error| serde::de::Error::custom(error))
+        }
+    }
+}
+#[allow(dead_code)]
+mod __avrox_time {
+    pub(crate) mod date {
+        pub(crate) fn serialize<S: serde::Serializer>(
+            value: &chrono::NaiveDate,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            serializer.serialize_i32(value.to_epoch_days())
+        }
+        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<chrono::NaiveDate, D::Error> {
+            struct Visitor;
+            impl<'de> serde::de::Visitor<'de> for Visitor {
+                type Value = chrono::NaiveDate;
+                fn expecting(
+                    &self,
+                    formatter: &mut std::fmt::Formatter,
+                ) -> std::fmt::Result {
+                    formatter.write_str("an Avro `date` value")
+                }
+                fn visit_i32<E: serde::de::Error>(
+                    self,
+                    value: i32,
+                ) -> Result<Self::Value, E> {
+                    chrono::NaiveDate::from_epoch_days(value)
+                        .ok_or_else(|| E::custom("value out of range"))
+                }
+            }
+            deserializer.deserialize_i32(Visitor)
+        }
+    }
+    pub(crate) mod time_millis {
+        pub(super) fn millis(value: &chrono::NaiveTime) -> Option<i32> {
+            i32::try_from(
+                    u64::from(chrono::Timelike::hour(value)) * 3_600_000
+                        + u64::from(chrono::Timelike::minute(value)) * 60_000
+                        + u64::from(chrono::Timelike::second(value)) * 1_000
+                        + u64::from(chrono::Timelike::nanosecond(value)) / 1_000_000,
+                )
+                .ok()
+        }
+        fn from_millis(value: i32) -> Option<chrono::NaiveTime> {
+            if value < 0 {
+                return None;
+            }
+            u32::try_from(value / 1_000)
+                .ok()
+                .and_then(|seconds| {
+                    chrono::NaiveTime::from_num_seconds_from_midnight_opt(
+                        seconds,
+                        (value % 1_000) as u32 * 1_000_000,
+                    )
+                })
+        }
+        pub(crate) fn serialize<S: serde::Serializer>(
+            value: &chrono::NaiveTime,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            serializer
+                .serialize_i32(
+                    millis(value)
+                        .ok_or_else(|| serde::ser::Error::custom("value out of range"))?,
+                )
+        }
+        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<chrono::NaiveTime, D::Error> {
+            struct Visitor;
+            impl<'de> serde::de::Visitor<'de> for Visitor {
+                type Value = chrono::NaiveTime;
+                fn expecting(
+                    &self,
+                    formatter: &mut std::fmt::Formatter,
+                ) -> std::fmt::Result {
+                    formatter.write_str("an Avro `time-millis` value")
+                }
+                fn visit_i32<E: serde::de::Error>(
+                    self,
+                    value: i32,
+                ) -> Result<Self::Value, E> {
+                    from_millis(value).ok_or_else(|| E::custom("value out of range"))
+                }
+            }
+            deserializer.deserialize_i32(Visitor)
+        }
+    }
+    pub(crate) mod time_micros {
+        pub(super) fn micros(value: &chrono::NaiveTime) -> Option<i64> {
+            i64::try_from(
+                    u64::from(chrono::Timelike::hour(value)) * 3_600_000_000
+                        + u64::from(chrono::Timelike::minute(value)) * 60_000_000
+                        + u64::from(chrono::Timelike::second(value)) * 1_000_000
+                        + u64::from(chrono::Timelike::nanosecond(value)) / 1_000,
+                )
+                .ok()
+        }
+        fn from_micros(value: i64) -> Option<chrono::NaiveTime> {
+            if value < 0 {
+                return None;
+            }
+            u32::try_from(value / 1_000_000)
+                .ok()
+                .and_then(|seconds| {
+                    chrono::NaiveTime::from_num_seconds_from_midnight_opt(
+                        seconds,
+                        (value % 1_000_000) as u32 * 1_000,
+                    )
+                })
+        }
+        pub(crate) fn serialize<S: serde::Serializer>(
+            value: &chrono::NaiveTime,
+            serializer: S,
+        ) -> Result<S::Ok, S::Error> {
+            serializer
+                .serialize_i64(
+                    micros(value)
+                        .ok_or_else(|| serde::ser::Error::custom("value out of range"))?,
+                )
+        }
+        pub(crate) fn deserialize<'de, D: serde::Deserializer<'de>>(
+            deserializer: D,
+        ) -> Result<chrono::NaiveTime, D::Error> {
+            struct Visitor;
+            impl<'de> serde::de::Visitor<'de> for Visitor {
+                type Value = chrono::NaiveTime;
+                fn expecting(
+                    &self,
+                    formatter: &mut std::fmt::Formatter,
+                ) -> std::fmt::Result {
+                    formatter.write_str("an Avro `time-micros` value")
+                }
+                fn visit_i64<E: serde::de::Error>(
+                    self,
+                    value: i64,
+                ) -> Result<Self::Value, E> {
+                    from_micros(value).ok_or_else(|| E::custom("value out of range"))
+                }
+            }
+            deserializer.deserialize_i64(Visitor)
+        }
     }
 }

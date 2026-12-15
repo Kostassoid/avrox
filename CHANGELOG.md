@@ -18,6 +18,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - Updated the `apache-avro` dependency from 0.22 to 0.23, and adapted
   `avrox-cli` to the new fallible `Decimal::new` constructor.
+- Generated Rust files now place the public model types first and move
+  generated wrapper types and private `serde` helper modules to the end, so
+  the exposed schema types are easier to find.
 
 ## [1.6.0] - 2026-11-07
 

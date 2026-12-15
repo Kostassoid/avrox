@@ -183,6 +183,14 @@ fn render_single_file(
 ) -> Result<Vec<GeneratedFile>> {
     let mut context = FileContext::local();
     let mut items = Vec::new();
+    for named in &model.schema.types {
+        items.push(renderer.render_named(named, &mut context)?);
+    }
+    for (id, union) in model.unions.iter().enumerate() {
+        if union.name.is_some() {
+            items.push(renderer.render_union_enum(id, &mut context)?);
+        }
+    }
     if model.options.types == RustTypes::Std && helpers::uses_bytes(model.schema) {
         items.push(helpers::bytes_type());
     }
@@ -192,19 +200,11 @@ fn render_single_file(
     for wrapper in model.uuid.used_wrappers(model.schema) {
         items.push(uuid::render(&wrapper));
     }
-    for named in &model.schema.types {
-        items.push(renderer.render_named(named, &mut context)?);
-    }
-    for (id, union) in model.unions.iter().enumerate() {
-        if union.name.is_some() {
-            items.push(renderer.render_union_enum(id, &mut context)?);
-        }
+    if let Some(module) = model.uuid.helper_module(&context.uuid_helpers) {
+        items.push(module);
     }
     if let Some(module) = model.time.helper_module(&context.time_helpers) {
-        items.insert(0, module);
-    }
-    if let Some(module) = model.uuid.helper_module(&context.uuid_helpers) {
-        items.insert(0, module);
+        items.push(module);
     }
     let imports = imports(&context);
     assemble(output_path(model.schema), header, &imports, &items).map(|file| vec![file])
@@ -264,14 +264,13 @@ fn render_module(
         let mut context = FileContext::child(rust_name);
         let item = renderer.render_named(named, &mut context)?;
         let imports = imports(&context);
-        let mut items = Vec::new();
+        let mut items = vec![item];
         if let Some(module) = model.time.helper_module(&context.time_helpers) {
             items.push(module);
         }
         if let Some(module) = model.uuid.helper_module(&context.uuid_helpers) {
             items.push(module);
         }
-        items.push(item);
         files.push(assemble(format!("{stem}.rs"), header, &imports, &items)?);
         mod_decls.push(quote! { pub mod #stem_ident; });
         re_exports.push(quote! { pub use #stem_ident::#type_ident; });
@@ -296,8 +295,8 @@ fn render_module(
         #(#mod_decls)*
         #(#imports)*
         #(#re_exports)*
-        #helper
         #(#unions)*
+        #helper
     };
     let file = assemble_tokens("mod.rs".to_owned(), tokens)?;
     files.insert(0, file);

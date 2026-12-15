@@ -9,6 +9,58 @@
 //! - rust time: chrono
 //! - rust derives: none
 use serde::{Deserialize, Serialize};
+/// Time-related logical types.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub struct Times {
+    /// Logical type `date`: days from the unix epoch.
+    #[serde(with = "__avrox_time::date")]
+    pub date: chrono::NaiveDate,
+    /// Logical type `time-millis`: milliseconds after midnight.
+    #[serde(rename = "timeMillis")]
+    #[serde(with = "__avrox_time::time_millis")]
+    pub time_millis: chrono::NaiveTime,
+    /// Logical type `time-micros`: microseconds after midnight.
+    #[serde(rename = "timeMicros")]
+    #[serde(with = "__avrox_time::time_micros")]
+    pub time_micros: chrono::NaiveTime,
+    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
+    #[serde(rename = "timestampMillis")]
+    #[serde(with = "chrono::serde::ts_milliseconds")]
+    pub timestamp_millis: chrono::DateTime<chrono::Utc>,
+    /// Logical type `timestamp-nanos`: nanoseconds from the unix epoch.
+    #[serde(rename = "timestampNanos")]
+    #[serde(with = "chrono::serde::ts_nanoseconds")]
+    pub timestamp_nanos: chrono::DateTime<chrono::Utc>,
+    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
+    #[serde(rename = "localMillis")]
+    #[serde(with = "chrono::naive::serde::ts_milliseconds")]
+    pub local_millis: chrono::NaiveDateTime,
+    /// Logical type `local-timestamp-nanos`: nanoseconds from the unix epoch, local time.
+    #[serde(rename = "localNanos")]
+    #[serde(with = "chrono::naive::serde::ts_nanoseconds")]
+    pub local_nanos: chrono::NaiveDateTime,
+    #[serde(with = "chrono::serde::ts_microseconds_option")]
+    pub optional: Option<chrono::DateTime<chrono::Utc>>,
+    pub either: DateTimeOrString,
+    pub plain: i64,
+}
+/// Avro union of `DateTime`, `String`.
+#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
+pub enum DateTimeOrString {
+    #[serde(with = "chrono::serde::ts_nanoseconds")]
+    DateTime(chrono::DateTime<chrono::Utc>),
+    String(String),
+}
+impl From<chrono::DateTime<chrono::Utc>> for DateTimeOrString {
+    fn from(value: chrono::DateTime<chrono::Utc>) -> Self {
+        Self::DateTime(value)
+    }
+}
+impl From<String> for DateTimeOrString {
+    fn from(value: String) -> Self {
+        Self::String(value)
+    }
+}
 #[allow(dead_code)]
 mod __avrox_time {
     pub(crate) mod date {
@@ -150,57 +202,5 @@ mod __avrox_time {
             }
             deserializer.deserialize_i64(Visitor)
         }
-    }
-}
-/// Time-related logical types.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub struct Times {
-    /// Logical type `date`: days from the unix epoch.
-    #[serde(with = "__avrox_time::date")]
-    pub date: chrono::NaiveDate,
-    /// Logical type `time-millis`: milliseconds after midnight.
-    #[serde(rename = "timeMillis")]
-    #[serde(with = "__avrox_time::time_millis")]
-    pub time_millis: chrono::NaiveTime,
-    /// Logical type `time-micros`: microseconds after midnight.
-    #[serde(rename = "timeMicros")]
-    #[serde(with = "__avrox_time::time_micros")]
-    pub time_micros: chrono::NaiveTime,
-    /// Logical type `timestamp-millis`: milliseconds from the unix epoch.
-    #[serde(rename = "timestampMillis")]
-    #[serde(with = "chrono::serde::ts_milliseconds")]
-    pub timestamp_millis: chrono::DateTime<chrono::Utc>,
-    /// Logical type `timestamp-nanos`: nanoseconds from the unix epoch.
-    #[serde(rename = "timestampNanos")]
-    #[serde(with = "chrono::serde::ts_nanoseconds")]
-    pub timestamp_nanos: chrono::DateTime<chrono::Utc>,
-    /// Logical type `local-timestamp-millis`: milliseconds from the unix epoch, local time.
-    #[serde(rename = "localMillis")]
-    #[serde(with = "chrono::naive::serde::ts_milliseconds")]
-    pub local_millis: chrono::NaiveDateTime,
-    /// Logical type `local-timestamp-nanos`: nanoseconds from the unix epoch, local time.
-    #[serde(rename = "localNanos")]
-    #[serde(with = "chrono::naive::serde::ts_nanoseconds")]
-    pub local_nanos: chrono::NaiveDateTime,
-    #[serde(with = "chrono::serde::ts_microseconds_option")]
-    pub optional: Option<chrono::DateTime<chrono::Utc>>,
-    pub either: DateTimeOrString,
-    pub plain: i64,
-}
-/// Avro union of `DateTime`, `String`.
-#[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
-pub enum DateTimeOrString {
-    #[serde(with = "chrono::serde::ts_nanoseconds")]
-    DateTime(chrono::DateTime<chrono::Utc>),
-    String(String),
-}
-impl From<chrono::DateTime<chrono::Utc>> for DateTimeOrString {
-    fn from(value: chrono::DateTime<chrono::Utc>) -> Self {
-        Self::DateTime(value)
-    }
-}
-impl From<String> for DateTimeOrString {
-    fn from(value: String) -> Self {
-        Self::String(value)
     }
 }
