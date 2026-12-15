@@ -14,7 +14,7 @@ repository = "https://github.com/Kostassoid/avrox"
 [workspace.dependencies]
 avrox = { path = "crates/avrox", version = "1.6.0" }
 anyhow = "1"
-apache-avro = "0.22"
+apache-avro = "0.23"
 chrono = { version = "0.4", default-features = false, features = ["std"] }
 clap = { version = "4.5", features = ["derive"] }
 prettyplease = "0.2"

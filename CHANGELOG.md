@@ -7,6 +7,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Changed
+
+- Updated the `apache-avro` dependency from 0.22 to 0.23, and adapted
+  `avrox-cli` to the new fallible `Decimal::new` constructor.
+
 ## [1.6.0] - 2026-11-07
 
 ### Added

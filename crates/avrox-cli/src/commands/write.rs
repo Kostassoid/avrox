@@ -424,7 +424,7 @@ fn enum_value(json: &Json, symbols: &[String], path: &str) -> Result<Value> {
 
 fn decimal_value(json: &Json, scale: usize, path: &str) -> Result<Value> {
     let decimal = match json {
-        Json::Array(_) => Decimal::from(bytes_from_json(json, path)?),
+        Json::Array(_) => Decimal::new(bytes_from_json(json, path)?)?,
         Json::String(text) => {
             let parsed = text
                 .parse::<BigDecimal>()
@@ -436,7 +436,7 @@ fn decimal_value(json: &Json, scale: usize, path: &str) -> Result<Value> {
                 bail!("{path}: decimal `{text}` has more fractional digits than the scale {scale}");
             }
             let (unscaled, _) = adjusted.into_bigint_and_scale();
-            Decimal::from(unscaled.to_signed_bytes_be())
+            Decimal::new(unscaled.to_signed_bytes_be())?
         }
         _ => return Err(type_error(path, "a decimal string or a byte array", json)),
     };
@@ -883,7 +883,10 @@ mod tests {
         assert_eq!(
             value,
             Value::Record(vec![
-                ("decimal".into(), Value::Decimal(Decimal::from(vec![1, 2]))),
+                (
+                    "decimal".into(),
+                    Value::Decimal(Decimal::new([1, 2]).expect("valid decimal"))
+                ),
                 (
                     "big".into(),
                     Value::BigDecimal("123.45".parse().expect("valid decimal"))
@@ -898,15 +901,15 @@ mod tests {
             parse_schema(r#"{"type":"bytes","logicalType":"decimal","precision":4,"scale":2}"#);
         assert_eq!(
             convert(&schema, &json!("12.34"), false).unwrap(),
-            Value::Decimal(Decimal::from(vec![0x04, 0xD2]))
+            Value::Decimal(Decimal::new([0x04, 0xD2]).expect("valid decimal"))
         );
         assert_eq!(
             convert(&schema, &json!("-12.34"), false).unwrap(),
-            Value::Decimal(Decimal::from(vec![0xFB, 0x2E]))
+            Value::Decimal(Decimal::new([0xFB, 0x2E]).expect("valid decimal"))
         );
         assert_eq!(
             convert(&schema, &json!("12.340"), false).unwrap(),
-            Value::Decimal(Decimal::from(vec![0x04, 0xD2]))
+            Value::Decimal(Decimal::new([0x04, 0xD2]).expect("valid decimal"))
         );
 
         let error = convert(&schema, &json!("12.345"), false).unwrap_err();

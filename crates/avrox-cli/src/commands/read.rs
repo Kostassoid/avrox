@@ -458,7 +458,7 @@ mod tests {
         assert_eq!(
             json_for_schema(
                 &schema,
-                &Value::Decimal(Decimal::from(vec![0x04, 0xD2])),
+                &Value::Decimal(Decimal::new([0x04, 0xD2]).expect("valid decimal")),
                 false
             ),
             json!("12.34")
@@ -466,13 +466,17 @@ mod tests {
         assert_eq!(
             json_for_schema(
                 &schema,
-                &Value::Decimal(Decimal::from(vec![0xFB, 0x2E])),
+                &Value::Decimal(Decimal::new([0xFB, 0x2E]).expect("valid decimal")),
                 false
             ),
             json!("-12.34")
         );
         assert_eq!(
-            json_for_schema(&schema, &Value::Decimal(Decimal::from(vec![0])), false),
+            json_for_schema(
+                &schema,
+                &Value::Decimal(Decimal::new([0]).expect("valid decimal")),
+                false
+            ),
             json!("0.00")
         );
 
@@ -483,7 +487,7 @@ mod tests {
         assert_eq!(
             json_for_schema(
                 &coarse,
-                &Value::Decimal(Decimal::from(vec![0x04, 0xD2])),
+                &Value::Decimal(Decimal::new([0x04, 0xD2]).expect("valid decimal")),
                 false
             ),
             json!("1234")
@@ -501,7 +505,7 @@ mod tests {
         let value = Value::Record(vec![
             (
                 "amount".into(),
-                Value::Decimal(Decimal::from(vec![0x04, 0xD2])),
+                Value::Decimal(Decimal::new([0x04, 0xD2]).expect("valid decimal")),
             ),
             ("label".into(), Value::String("price".into())),
         ]);
