@@ -81,6 +81,7 @@ fn rust_time_name(time: RustTime) -> &'static str {
         RustTime::Primitives => "primitives",
         RustTime::StdTime => "std-time",
         RustTime::Chrono => "chrono",
+        RustTime::Jiff => "jiff",
     }
 }
 

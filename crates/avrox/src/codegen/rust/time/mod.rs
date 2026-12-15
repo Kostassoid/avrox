@@ -1,8 +1,8 @@
 //! Time logical-type representation selection and discovery.
 //!
 //! [`Time`] is the single entry point used by the rest of the generator. The
-//! representation-specific rules live in the [`chrono`] and [`std_time`]
-//! submodules.
+//! representation-specific rules live in the [`chrono`], [`std_time`] and
+//! [`jiff`] submodules.
 
 use std::collections::{BTreeSet, HashSet};
 
@@ -13,6 +13,7 @@ use crate::RustTime;
 use crate::schema::{LogicalType, NamedType, Schema, SchemaNode};
 
 mod chrono;
+mod jiff;
 mod render;
 mod std_time;
 
@@ -39,6 +40,7 @@ impl Time {
             RustTime::Primitives => None,
             RustTime::StdTime => std_time::direct_type(kind),
             RustTime::Chrono => chrono::direct_type(kind),
+            RustTime::Jiff => jiff::direct_type(kind),
         }
     }
 
@@ -65,6 +67,13 @@ impl Time {
                     chrono::wrapper(kind)
                 }
             }
+            RustTime::Jiff => {
+                if direct {
+                    None
+                } else {
+                    jiff::wrapper(kind)
+                }
+            }
         }
     }
 
@@ -75,6 +84,7 @@ impl Time {
             RustTime::Primitives => None,
             RustTime::StdTime => std_time::serde_with(node),
             RustTime::Chrono => chrono::serde_with(node),
+            RustTime::Jiff => jiff::serde_with(node),
         }
     }
 
@@ -84,6 +94,7 @@ impl Time {
             RustTime::Primitives => None,
             RustTime::StdTime => std_time::type_name(kind),
             RustTime::Chrono => chrono::type_name(kind),
+            RustTime::Jiff => jiff::type_name(kind),
         }
     }
 
@@ -93,6 +104,7 @@ impl Time {
             RustTime::Primitives => None,
             RustTime::StdTime => std_time::helper_module(helpers),
             RustTime::Chrono => chrono::helper_module(helpers),
+            RustTime::Jiff => jiff::helper_module(helpers),
         }
     }
 
@@ -214,6 +226,12 @@ pub(super) enum Helper {
     TimestampMicrosOption,
     TimestampNanos,
     TimestampNanosOption,
+    LocalTimestampMillis,
+    LocalTimestampMillisOption,
+    LocalTimestampMicros,
+    LocalTimestampMicrosOption,
+    LocalTimestampNanos,
+    LocalTimestampNanosOption,
 }
 
 /// A field-level `serde(with = "...")` adapter for a time logical type.

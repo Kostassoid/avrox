@@ -17,8 +17,8 @@
 //! into the output. Both round-trip through `apache-avro`'s binary codec.
 //!
 //! [`RustTime`] controls how time-related logical types are represented: bare
-//! `chrono` types with `serde` adapters (the default), [`std::time`] newtypes
-//! or underlying integers.
+//! `chrono` types with `serde` adapters (the default), `jiff` types with `serde`
+//! adapters, [`std::time`] newtypes or underlying integers.
 //!
 //! [`RustOptions::derives`] adds derives to generated records, enums and union
 //! enums. Common derives can be given by their short name (`Hash`); derives
@@ -246,7 +246,7 @@ pub enum RustTime {
     /// carrying them. Needs no extra dependencies.
     Primitives,
     /// [`std::time`]: timestamps keep their natural [`std::time::SystemTime`]
-    /// type and times-of-day use [`std::time::Duration`], with field-level
+    /// and times-of-day use [`std::time::Duration`], with field-level
     /// `serde` adapters that encode them as the Avro integers of their logical
     /// types. `date` has no standard library representation and stays an
     /// `i32`. Logical types nested inside arrays or maps use generated
@@ -262,6 +262,15 @@ pub enum RustTime {
     /// needs `chrono` 0.4.40 or later with the `serde` feature enabled. This
     /// is the default.
     Chrono,
+    /// [`jiff`]: time-related logical types keep their natural domain types
+    /// ([`jiff::civil::Date`], [`jiff::civil::Time`], [`jiff::Timestamp`] and
+    /// [`jiff::civil::DateTime`]) with field-level `serde` adapters that encode
+    /// them as the Avro integers of their logical types. Logical types nested
+    /// inside arrays or maps use generated newtypes because `serde` cannot
+    /// attach field attributes to collection elements. The consuming crate
+    /// needs `jiff` 0.2 or later. The `serde` feature of `jiff` is not
+    /// required.
+    Jiff,
 }
 
 /// Which types the generated Rust code uses.
@@ -281,8 +290,8 @@ pub enum RustTypes {
     /// implementations that serialize as Avro bytes). Non-time logical types
     /// keep their underlying primitive representations. The generated code
     /// requires only `serde` to compile — plus `chrono` when
-    /// [`RustTime::Chrono`] is selected — and still round-trips through
-    /// `apache-avro`'s binary codec.
+    /// [`RustTime::Chrono`] is selected or `jiff` when [`RustTime::Jiff`] is
+    /// selected — and still round-trips through `apache-avro`'s binary codec.
     Std,
 }
 

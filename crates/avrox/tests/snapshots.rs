@@ -211,6 +211,7 @@ fn read_settings(case: &Path) -> Result<(AvroVersion, Settings), String> {
                     "primitives" => RustTime::Primitives,
                     "std-time" => RustTime::StdTime,
                     "chrono" => RustTime::Chrono,
+                    "jiff" => RustTime::Jiff,
                     other => return Err(format!("unsupported rust time `{other}`")),
                 },
                 ..settings.rust

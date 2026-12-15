@@ -7,6 +7,13 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- `--rust-time jiff` (or `RustTime::Jiff`) to represent time-related logical
+  types with `jiff` types (`Date`, `Time`, `Timestamp` and `DateTime`) and
+  generated field-level `serde` adapters. Requires `jiff` 0.2 or later; `chrono`
+  remains the default.
+
 ### Changed
 
 - Updated the `apache-avro` dependency from 0.22 to 0.23, and adapted

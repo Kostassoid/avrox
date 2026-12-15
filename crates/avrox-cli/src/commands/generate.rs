@@ -91,6 +91,7 @@ enum TimeArg {
     Primitives,
     StdTime,
     Chrono,
+    Jiff,
 }
 
 impl From<TimeArg> for RustTime {
@@ -99,6 +100,7 @@ impl From<TimeArg> for RustTime {
             TimeArg::Primitives => Self::Primitives,
             TimeArg::StdTime => Self::StdTime,
             TimeArg::Chrono => Self::Chrono,
+            TimeArg::Jiff => Self::Jiff,
         }
     }
 }

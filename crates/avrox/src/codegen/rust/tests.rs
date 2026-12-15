@@ -555,6 +555,48 @@ fn chrono_mode_uses_bare_chrono_types() {
 }
 
 #[test]
+fn jiff_mode_uses_bare_jiff_types() {
+    let contents = contents_of_time(TIME_SCHEMA, RustTime::Jiff);
+    assert!(contents.contains("pub date: jiff::civil::Date,"));
+    assert!(contents.contains("pub time_millis: jiff::civil::Time,"));
+    assert!(contents.contains("pub timestamp: jiff::Timestamp,"));
+    assert!(contents.contains("pub local_nanos: jiff::civil::DateTime,"));
+    assert!(contents.contains("pub optional: Option<jiff::Timestamp>,"));
+    assert!(contents.contains("pub enum TimestampOrString {"));
+    assert!(contents.contains("Timestamp(jiff::Timestamp)"));
+    assert!(contents.contains(r#"#[serde(with = "__avrox_time::timestamp_millis")]"#));
+    assert!(contents.contains(r#"#[serde(with = "__avrox_time::timestamp_micros_option")]"#));
+    assert!(contents.contains(r#"#[serde(with = "__avrox_time::local_timestamp_nanos")]"#));
+    assert!(contents.contains(r#"#[serde(with = "__avrox_time::date")]"#));
+    assert!(contents.contains("mod __avrox_time {"));
+    assert!(contents.contains("pub(crate) mod local_timestamp_nanos {"));
+    assert!(!contents.contains("pub struct TimestampMillis"));
+    assert!(!contents.contains("pub struct Date"));
+    assert!(!contents.contains("chrono"));
+    assert!(!contents.contains("std::time"));
+}
+
+#[test]
+fn jiff_nested_logical_types_use_wrappers() {
+    let contents = contents_of_time(
+        r#"{"type": "record", "name": "N", "fields": [
+            {"name": "dates", "type": {"type": "array", "items": {
+                "type": "int", "logicalType": "date"
+            }}},
+            {"name": "times", "type": {"type": "map", "values": {
+                "type": "long", "logicalType": "local-timestamp-micros"
+            }}}
+        ]}"#,
+        RustTime::Jiff,
+    );
+    assert!(contents.contains("pub struct Date(pub jiff::civil::Date);"));
+    assert!(contents.contains("pub dates: Vec<Date>,"));
+    assert!(contents.contains("pub struct LocalTimestampMicros(pub jiff::civil::DateTime);"));
+    assert!(contents.contains("pub times: HashMap<String, LocalTimestampMicros>,"));
+    assert!(!contents.contains(r#"#[serde(with = "__avrox_time::date")]"#));
+}
+
+#[test]
 fn time_modes_reject_colliding_type_names() {
     let timestamp = r#"{"type": "record", "name": "TimestampMillis", "fields": [
         {"name": "ts", "type": {"type": "long", "logicalType": "timestamp-millis"}}
