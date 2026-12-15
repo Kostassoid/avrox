@@ -11,8 +11,8 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 - `--rust-time jiff` (or `RustTime::Jiff`) to represent time-related logical
   types with `jiff` types (`Date`, `Time`, `Timestamp` and `DateTime`) and
-  generated field-level `serde` adapters. Requires `jiff` 0.2 or later; `chrono`
-  remains the default.
+  generated field-level `serde` adapters. Compatible with `jiff` 0.2 and the
+  1.x series (tested with 1.1); `chrono` remains the default.
 
 ### Changed
 

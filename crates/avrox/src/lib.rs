@@ -268,8 +268,8 @@ pub enum RustTime {
     /// them as the Avro integers of their logical types. Logical types nested
     /// inside arrays or maps use generated newtypes because `serde` cannot
     /// attach field attributes to collection elements. The consuming crate
-    /// needs `jiff` 0.2 or later. The `serde` feature of `jiff` is not
-    /// required.
+    /// needs `jiff` 0.2 or later, including the 1.x series. The `serde`
+    /// feature of `jiff` is not required.
     Jiff,
 }
 

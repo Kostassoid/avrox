@@ -114,8 +114,8 @@ Rust time (`--rust-time`):
 - `jiff`: time-related logical types become `jiff::civil::Date`,
   `jiff::civil::Time`, `jiff::Timestamp` and `jiff::civil::DateTime`, with
   field-level `serde` adapters that encode them as the Avro integers of their
-  logical types. Requires `jiff` 0.2 or later; its `serde` feature is not
-  needed;
+  logical types. Compatible with `jiff` 0.2 and the 1.x series (including
+  1.1); its `serde` feature is not needed;
 - `primitives`: time-related logical types (`date`, `time-*`, `timestamp-*`,
   `local-timestamp-*`) keep their underlying integers (`i32`/`i64`), documented
   on the fields carrying them. No extra dependencies;
@@ -157,8 +157,9 @@ collection elements.
 `std` mode needs only `serde` with `derive`; `avro` mode needs `serde`,
 `serde_bytes` and `apache-avro`. Both round-trip through `apache-avro`'s binary
 codec, and both need `chrono` 0.4.40 or later with the `serde` feature when
-`--rust-time` is `chrono` (the default), or `jiff` 0.2 or later when it is
-`jiff` — `primitives` and `std-time` need no extra dependencies.
+`--rust-time` is `chrono` (the default), or `jiff` 0.2 or later (including the
+1.x series) when it is `jiff` — `primitives` and `std-time` need no extra
+dependencies.
 
 ### extract-schema
 

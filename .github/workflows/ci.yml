@@ -32,3 +32,7 @@ jobs:
         run: cargo run -p avrox-cli -- generate examples/user-profile.avsc --output-file examples/rust/src/generated.rs
       - name: Run example smoke test
         run: cargo run --manifest-path examples/rust/Cargo.toml
+      - name: Generate example models with jiff
+        run: cargo run -p avrox-cli -- generate examples/user-profile.avsc --rust-time jiff --output-file examples/rust/src/generated.rs
+      - name: Run jiff example smoke test
+        run: cargo run --manifest-path examples/rust/Cargo.toml

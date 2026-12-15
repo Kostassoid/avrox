@@ -10,5 +10,6 @@ publish = false
 [dependencies]
 apache-avro = "0.23"
 chrono = { version = "0.4", features = ["serde"] }
+jiff = "1"
 serde = { version = "1", features = ["derive"] }
 serde_bytes = "0.11"
