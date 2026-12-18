@@ -107,6 +107,7 @@ pub(super) struct FileContext {
     imports: BTreeSet<Import>,
     time_helpers: BTreeSet<time::Helper>,
     uuid_helpers: BTreeSet<uuid::Helper>,
+    default_functions: Vec<TokenStream>,
 }
 
 impl FileContext {
@@ -118,6 +119,7 @@ impl FileContext {
             imports: BTreeSet::new(),
             time_helpers: BTreeSet::new(),
             uuid_helpers: BTreeSet::new(),
+            default_functions: Vec::new(),
         }
     }
 
@@ -129,6 +131,7 @@ impl FileContext {
             imports: BTreeSet::new(),
             time_helpers: BTreeSet::new(),
             uuid_helpers: BTreeSet::new(),
+            default_functions: Vec::new(),
         }
     }
 
@@ -144,6 +147,16 @@ impl FileContext {
     /// Records a generated UUID serde helper referenced by this file.
     pub(super) fn needs_uuid_helper(&mut self, helper: uuid::Helper) {
         self.uuid_helpers.insert(helper);
+    }
+
+    /// Records a generated function producing a schema default value.
+    pub(super) fn needs_default_function(&mut self, function: TokenStream) {
+        self.default_functions.push(function);
+    }
+
+    /// The generated default functions of this file, in field order.
+    pub(super) fn default_functions(&self) -> &[TokenStream] {
+        &self.default_functions
     }
 
     /// Records a generated helper referenced by this file.
@@ -200,6 +213,7 @@ fn render_single_file(
     for wrapper in model.uuid.used_wrappers(model.schema) {
         items.push(uuid::render(&wrapper));
     }
+    items.extend(context.default_functions().iter().cloned());
     if let Some(module) = model.uuid.helper_module(&context.uuid_helpers) {
         items.push(module);
     }
@@ -265,6 +279,7 @@ fn render_module(
         let item = renderer.render_named(named, &mut context)?;
         let imports = imports(&context);
         let mut items = vec![item];
+        items.extend(context.default_functions().iter().cloned());
         if let Some(module) = model.time.helper_module(&context.time_helpers) {
             items.push(module);
         }

@@ -10,6 +10,7 @@ use crate::error::{Error, Result};
 use crate::schema::{Enum, Field, Fixed, FullName, LogicalType, NamedType, Record, SchemaNode};
 
 use super::decorators::Decorators;
+use super::defaults::Defaults;
 use super::emit::{FileContext, Import};
 use super::model::{Model, Node};
 use super::union::UnionRendering;
@@ -86,10 +87,32 @@ impl<'model, 'schema> Renderer<'model, 'schema> {
         } else {
             quote! {}
         };
+        let default = if let Some(value) = &field.default {
+            let defaults = Defaults::new(self.model);
+            let function = defaults.function_name(record, field);
+            let expression = defaults.expression(
+                &field.schema,
+                value,
+                Some(Node::Type(record.clone())),
+                true,
+                context,
+            )?;
+            let return_type = ty.clone();
+            context.needs_default_function(quote! {
+                fn #function() -> #return_type {
+                    #expression
+                }
+            });
+            let path = function.to_string();
+            quote! { #[serde(default = #path)] }
+        } else {
+            quote! {}
+        };
         Ok(quote! {
             #(#doc)*
             #rename
             #with
+            #default
             pub #ident: #ty,
         })
     }
@@ -121,7 +144,7 @@ impl<'model, 'schema> Renderer<'model, 'schema> {
         let mut variants = Vec::with_capacity(enum_.symbols.len());
         for symbol in &enum_.symbols {
             let camel = naming::to_upper_camel_case(symbol);
-            let variant_name = unique_variant_name(&camel, &mut used);
+            let variant_name = naming::unique_variant_name(&camel, &mut used);
             let (variant, escaped) = naming::make_ident(&variant_name);
             let rename = if escaped || variant_name != *symbol {
                 quote! { #[serde(rename = #symbol)] }
@@ -192,7 +215,7 @@ impl<'model, 'schema> Renderer<'model, 'schema> {
                 self.model.time,
                 self.model.uuid,
             );
-            let variant_name = unique_variant_name(&display, &mut used);
+            let variant_name = naming::unique_variant_name(&display, &mut used);
             let (variant, _) = naming::make_ident(&variant_name);
             let ty = self.render_type(branch, Some(Node::Union(id)), true, context)?;
             // Rendering without a container drops the `Box` a recursive branch
@@ -352,18 +375,6 @@ impl<'model, 'schema> Renderer<'model, 'schema> {
             }
         }
     }
-}
-
-/// Derives a unique enum variant name from a candidate.
-fn unique_variant_name(candidate: &str, used: &mut HashSet<String>) -> String {
-    if used.insert(candidate.to_owned()) {
-        return candidate.to_owned();
-    }
-    let mut suffix = 2;
-    while !used.insert(format!("{candidate}{suffix}")) {
-        suffix += 1;
-    }
-    format!("{candidate}{suffix}")
 }
 
 /// `From` implementations lifting a branch value into the union enum, so

@@ -14,15 +14,25 @@ use std::collections::HashMap;
 /// Field defaults, aliases and order attributes.
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct Defaults {
+    #[serde(default = "default_defaults_a")]
     pub a: i32,
+    #[serde(default = "default_defaults_b")]
     pub b: String,
+    #[serde(default = "default_defaults_c")]
     pub c: Option<i64>,
+    #[serde(default = "default_defaults_d")]
     pub d: IntOrString,
+    #[serde(default = "default_defaults_e")]
     pub e: Vec<i32>,
+    #[serde(default = "default_defaults_f")]
     pub f: HashMap<String, f64>,
+    #[serde(default = "default_defaults_g")]
     pub g: ByteBuf,
+    #[serde(default = "default_defaults_h")]
     pub h: F4,
+    #[serde(default = "default_defaults_i")]
     pub i: E,
+    #[serde(default = "default_defaults_nested")]
     pub nested: N,
 }
 pub type F4 = ByteArray<4>;
@@ -33,6 +43,7 @@ pub enum E {
 }
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct N {
+    #[serde(default = "default_n_x")]
     pub x: i64,
     pub y: String,
 }
@@ -51,4 +62,40 @@ impl From<String> for IntOrString {
     fn from(value: String) -> Self {
         Self::String(value)
     }
+}
+fn default_defaults_a() -> i32 {
+    42i32
+}
+fn default_defaults_b() -> String {
+    String::from("hello")
+}
+fn default_defaults_c() -> Option<i64> {
+    None
+}
+fn default_defaults_d() -> IntOrString {
+    IntOrString::Int(7i32)
+}
+fn default_defaults_e() -> Vec<i32> {
+    vec![1i32, 2i32, 3i32]
+}
+fn default_defaults_f() -> HashMap<String, f64> {
+    HashMap::from([(String::from("x"), 1.5f64)])
+}
+fn default_defaults_g() -> ByteBuf {
+    ByteBuf::from(vec![255u8])
+}
+fn default_defaults_h() -> F4 {
+    F4::new([97u8, 98u8, 99u8, 100u8])
+}
+fn default_defaults_i() -> E {
+    E::B
+}
+fn default_defaults_nested() -> N {
+    N {
+        x: 9i64,
+        y: String::from("complete"),
+    }
+}
+fn default_n_x() -> i64 {
+    3i64
 }

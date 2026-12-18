@@ -961,3 +961,129 @@ fn rejects_invalid_derives() {
         "unexpected error: {error}"
     );
 }
+
+#[test]
+fn generates_serde_defaults_for_fields_with_schema_defaults() {
+    let contents = contents_of(
+        r#"{"type": "record", "name": "R", "fields": [
+            {"name": "a", "type": "int", "default": 42},
+            {"name": "required", "type": "string"},
+            {"name": "maybe", "type": ["null", "long"], "default": null},
+            {"name": "mapping", "type": {"type": "map", "values": "int"}, "default": {"x": 1}},
+            {"name": "choice", "type": ["int", "string"], "default": 7},
+            {"name": "nested", "type": {
+                "type": "record", "name": "N", "fields": [
+                    {"name": "x", "type": "long", "default": 5}
+                ]
+            }, "default": {}}
+        ]}"#,
+    );
+    assert!(contents.contains(r#"#[serde(default = "default_r_a")]"#));
+    assert!(!contents.contains("default_r_required"));
+    assert!(contents.contains(r#"#[serde(default = "default_r_maybe")]"#));
+    assert!(contents.contains(r#"#[serde(default = "default_r_mapping")]"#));
+    assert!(contents.contains(r#"#[serde(default = "default_r_choice")]"#));
+    assert!(contents.contains(r#"#[serde(default = "default_r_nested")]"#));
+    assert!(contents.contains(r#"#[serde(default = "default_n_x")]"#));
+    assert!(contents.contains("fn default_r_a() -> i32"));
+    assert!(contents.contains("42i32"));
+    assert!(
+        contents.contains("Option::<i64>::None")
+            || contents.contains("fn default_r_maybe() -> Option<i64> {\n    None")
+    );
+    assert!(contents.contains("IntOrString::Int(7i32)"));
+    assert!(contents.contains("N {"));
+    assert!(contents.contains("x: 5i64"));
+}
+
+#[test]
+fn default_functions_import_types_used_only_by_default_values() {
+    let files = generate_module(
+        r#"{"type": "record", "name": "Outer", "fields": [
+            {"name": "nested", "type": {
+                "type": "record", "name": "N", "fields": [
+                    {"name": "e", "type": {
+                        "type": "enum", "name": "E", "symbols": ["A", "B"]
+                    }}
+                ]
+            }, "default": {"e": "B"}}
+        ]}"#,
+    );
+    let outer = module_file(&files, "outer.rs");
+    assert!(
+        outer.contains("use super::{E, N};"),
+        "unexpected imports in outer.rs:\n{outer}"
+    );
+    assert!(outer.contains("N {"));
+    assert!(outer.contains("e: E::B"));
+    assert!(outer.contains("fn default_outer_nested() -> N"));
+}
+
+#[test]
+fn std_type_defaults_use_generated_representations() {
+    let contents = contents_of_std(
+        r#"{"type": "record", "name": "R", "fields": [
+            {"name": "payload", "type": "bytes", "default": "\u0001\u00FF"},
+            {"name": "digest", "type": {"type": "fixed", "name": "Digest", "size": 2},
+             "default": "ab"},
+            {"name": "mapping", "type": {"type": "map", "values": "int"}, "default": {"x": 1}}
+        ]}"#,
+    );
+    assert!(contents.contains("Bytes::from(vec![1u8, 255u8])"));
+    assert!(contents.contains("Digest([97u8, 98u8])"));
+    assert!(contents.contains("HashMap::from([(String::from(\"x\"), 1i32)])"));
+}
+
+#[test]
+fn time_defaults_follow_the_selected_representation() {
+    let schema = r#"{"type": "record", "name": "T", "fields": [
+        {"name": "date", "type": {"type": "int", "logicalType": "date"}, "default": 1},
+        {"name": "timeMillis", "type": {"type": "int", "logicalType": "time-millis"},
+         "default": 1500},
+        {"name": "timestamp", "type": {"type": "long", "logicalType": "timestamp-millis"},
+         "default": 1234}
+    ]}"#;
+
+    let chrono = contents_of_time(schema, RustTime::Chrono);
+    assert!(chrono.contains("chrono::NaiveDate::from_epoch_days(1i32)"));
+    assert!(chrono.contains("from_num_seconds_from_midnight_opt(1u32, 500000000u32)"));
+    assert!(chrono.contains("from_timestamp_millis(1234i64)"));
+
+    let jiff = contents_of_time(schema, RustTime::Jiff);
+    assert!(jiff.contains("jiff::civil::Date::constant(1970, 1, 1)"));
+    assert!(jiff.contains("jiff::civil::Time::new(0i8, 0i8, 1i8, 500000000i32)"));
+    assert!(jiff.contains("jiff::Timestamp::from_millisecond(1234i64)"));
+
+    let std_time = contents_of_time(schema, RustTime::StdTime);
+    assert!(std_time.contains("std::time::Duration::from_millis(1500u64)"));
+    assert!(std_time.contains("std::time::UNIX_EPOCH"));
+    assert!(std_time.contains("checked_add(std::time::Duration::from_millis(1234u64))"));
+
+    let primitives = contents_of_time(schema, RustTime::Primitives);
+    assert!(primitives.contains("fn default_t_date() -> i32"));
+    assert!(primitives.contains("1i32"));
+    assert!(!primitives.contains("chrono"));
+}
+
+#[test]
+fn logical_type_defaults_match_the_generated_rust_types() {
+    let contents = contents_of(
+        r#"{"type": "record", "name": "R", "fields": [
+            {"name": "id", "type": {"type": "string", "logicalType": "uuid"},
+             "default": "550e8400-e29b-41d4-a716-446655440000"},
+            {"name": "fixedId", "type": {
+                "type": "fixed", "name": "Id", "size": 16, "logicalType": "uuid"
+            }, "default": "0123456789abcdef"},
+            {"name": "amount", "type": {
+                "type": "bytes", "logicalType": "decimal", "precision": 4, "scale": 2
+            }, "default": "\u0001\u0024"},
+            {"name": "ids", "type": {
+                "type": "array", "items": {"type": "string", "logicalType": "uuid"}
+            }, "default": ["550e8400-e29b-41d4-a716-446655440000"]}
+        ]}"#,
+    );
+    assert!(contents.contains("apache_avro::Uuid::parse_str"));
+    assert!(contents.contains("apache_avro::Uuid::from_bytes"));
+    assert!(contents.contains("apache_avro::Decimal::new(vec![1u8, 36u8])"));
+    assert!(contents.contains("Uuid(apache_avro::Uuid::parse_str"));
+}

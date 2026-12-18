@@ -23,6 +23,7 @@ use crate::schema::Schema;
 use crate::{GeneratedFile, Settings};
 
 mod decorators;
+mod defaults;
 mod derives;
 mod docs;
 mod emit;

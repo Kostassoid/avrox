@@ -1,5 +1,7 @@
 //! Conversion of Avro names to Rust identifiers.
 
+use std::collections::HashSet;
+
 use proc_macro2::{Ident, Span};
 
 /// Rust keywords and reserved words that need escaping in identifiers.
@@ -70,6 +72,18 @@ pub(super) fn to_upper_camel_case(name: &str) -> String {
             capitalized
         })
         .collect()
+}
+
+/// Derives a unique enum variant name from a candidate.
+pub(super) fn unique_variant_name(candidate: &str, used: &mut HashSet<String>) -> String {
+    if used.insert(candidate.to_owned()) {
+        return candidate.to_owned();
+    }
+    let mut suffix = 2;
+    while !used.insert(format!("{candidate}{suffix}")) {
+        suffix += 1;
+    }
+    format!("{candidate}{suffix}")
 }
 
 #[cfg(test)]

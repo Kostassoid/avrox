@@ -7,6 +7,14 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ## [Unreleased]
 
+### Added
+
+- Generated Rust record fields with an Avro schema default now carry a
+  `serde(default = "...")` attribute backed by a generated helper returning
+  the schema default value. Records whose fields are omitted deserialize with
+  the correct defaults even when `apache_avro::types::Value::resolve` is not
+  called.
+
 ## [1.7.0] - 2026-12-16
 
 ### Added

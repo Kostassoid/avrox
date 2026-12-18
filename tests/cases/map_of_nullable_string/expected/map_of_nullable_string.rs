@@ -12,5 +12,12 @@ use serde::{Deserialize, Serialize};
 use std::collections::HashMap;
 #[derive(Debug, Clone, PartialEq, Serialize, Deserialize)]
 pub struct MapOfNullableString {
+    #[serde(default = "default_map_of_nullable_string_map_of_string_and_null")]
     pub map_of_string_and_null: HashMap<String, Option<String>>,
+}
+fn default_map_of_nullable_string_map_of_string_and_null() -> HashMap<
+    String,
+    Option<String>,
+> {
+    HashMap::new()
 }

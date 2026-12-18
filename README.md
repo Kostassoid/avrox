@@ -355,6 +355,12 @@ for value in reader {
 }
 ```
 
+Fields with a schema default carry a generated `serde` default, so a `Value`
+that omits such fields still deserializes with the default from the schema
+even without calling `resolve`. Resolution is still needed for other
+writer/reader differences, such as renamed fields, type promotions and enum
+defaults for unknown symbols.
+
 `Reader` can perform the same resolution internally when given the reader
 schema (`Reader::builder(file).reader_schema(&read_schema)`), but
 `into_deser_iter` does not resolve schemas and panics if the writer and reader
